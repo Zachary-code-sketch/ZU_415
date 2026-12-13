@@ -18,8 +18,10 @@ public class ZU_415 : ModuleRules
 			"StateTreeModule",
 			"GameplayStateTreeModule",
 			"UMG",
-			"Slate"
-		});
+			"Slate",
+			"Niagara",
+            "ProceduralMeshComponent"
+        });
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });
 

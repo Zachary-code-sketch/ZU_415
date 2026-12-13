@@ -1,22 +1,22 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
 #include "firstperson415projectile.generated.h"
 
 class USphereComponent;
 class UProjectileMovementComponent;
 class ACharacter;
 class UPrimitiveComponent;
-class UNiagraSystem;
+class UNiagaraSystem;
 
 /**
  *  Simple projectile class for a first person shooter game
  */
 UCLASS(abstract)
-class ZU_415_API AShooterProjectile : public AActor
+class ZU_415_API Afirstperson415projectile : public AActor
 {
 	GENERATED_BODY()
 
@@ -28,25 +28,31 @@ class ZU_415_API AShooterProjectile : public AActor
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
 	UProjectileMovementComponent* ProjectileMovement;
 
-	UPROPERTY(EditAnywhere)
-	UStaticMeshComponent* ballMesh;
+protected:
+
+	UFUNCTION()
+	void OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit);
 
 	UPROPERTY(EditAnywhere)
 	UMaterial* baseMat;
 
+	UPROPERTY(EditAnywhere)
+	UMaterialInterface* ProjMat;
+
+	UPROPERTY()
+	UMaterialInstanceDynamic* dmiMat;
+
+	UPROPERTY(EditAnywhere)
+	UMaterialInterface* DecalMaterial;
+
+	UPROPERTY(EditAnywhere)
+	UNiagaraSystem* colorP;
+
 	UPROPERTY()
 	FLinearColor randColor;
 
-	UPROPERTY(EditAnywhere)
-	UMaterialInterface* projMat;
-
-	UPROPERTY()
-	UMaterialInstanceDynamic* delMat;
-
-
-protected:
-
-	virtual void BeginPlay();
+	UPROPERTY(VisibleDefaultsOnly)
+	UStaticMeshComponent* ballMesh;
 
 	/** Loudness of the AI perception noise done by this projectile on hit */
 	UPROPERTY(EditAnywhere, Category = "Projectile|Noise", meta = (ClampMin = 0, ClampMax = 100))
@@ -97,7 +103,7 @@ protected:
 public:
 
 	/** Constructor */
-	AShooterProjectile();
+	Afirstperson415projectile();
 
 protected:
 
@@ -131,3 +137,4 @@ public:
 	void SetNoiseTag(const FName& Tag);
 
 };
+

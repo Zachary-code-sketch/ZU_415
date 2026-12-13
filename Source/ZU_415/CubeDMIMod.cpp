@@ -1,32 +1,49 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+#include "CubeDMIMod.h"
+#include "Kismet/KismetMathLibrary.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraComponent.h"
+#include "ZU_415Character.h"
 
-
-#include "CoreMinimal.h"
-#include "GameFramework/Actor.h"
-#include "CubeDMIMod.generated.h"
-#include "NiagraFunctionLibrary.h"
-#include "NiagraComponent.h"
-
-
-// Sets default values
 ACubeDMIMod::ACubeDMIMod()
 {
- 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
-
 }
 
-// Called when the game starts or when spawned
 void ACubeDMIMod::BeginPlay()
 {
 	Super::BeginPlay();
-	
 }
 
-// Called every frame
 void ACubeDMIMod::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-
 }
 
+void ACubeDMIMod::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+{
+	AZU_415Character* overlappedActor = Cast<AZU_415Character>(OtherActor);
+
+	if (overlappedActor)
+	{
+		float ranNumX = UKismetMathLibrary::RandomFloatInRange(-1.0f, 1.0f);
+		float ranNumY = UKismetMathLibrary::RandomFloatInRange(-1.0f, 1.0f);
+		float ranNumZ = UKismetMathLibrary::RandomFloatInRange(-1.0f, 1.0f);
+
+		FLinearColor randColor = FLinearColor(ranNumX, ranNumY, ranNumZ, 1.f);
+
+		if (dmiMat)
+		{
+			dmiMat->SetVectorParameterValue(FName("Color"), randColor);
+			dmiMat->SetScalarParameterValue(FName("Darkness"), ranNumX);
+
+			if (colorP)
+			{
+				UNiagaraComponent* particleComp = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), colorP, GetActorLocation(), GetActorRotation());
+				if (particleComp)
+				{
+					particleComp->SetVariableVec4(FName("Color"), randColor);
+				}
+			}
+		}
+	}
+}

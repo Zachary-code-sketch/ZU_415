@@ -1,35 +1,59 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
-
 #include "Variant_Shooter/Weapons/firstperson415projectile.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "Components/DecalComponent.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Components/SphereComponent.h"
 #include "Kismet/GameplayStatics.h"
-
-// Sets default values
-
-ballMesh = CreateDefaultSubobject<UStaticMeshComponent>("Ball Mesh");
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
 
 Afirstperson415projectile::Afirstperson415projectile()
 {
- 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bCanEverTick = false;
 
+	// Initialize CollisionComponent and set it as Root
+	CollisionComponent = CreateDefaultSubobject<USphereComponent>(TEXT("SphereComp"));
+	CollisionComponent->InitSphereRadius(15.0f);
+	CollisionComponent->BodyInstance.SetCollisionProfileName("Projectile");
+	CollisionComponent->OnComponentHit.AddDynamic(this, &Afirstperson415projectile::OnHit);
+	RootComponent = CollisionComponent;
+
+	// Attach ballMesh to the CollisionComponent
+	ballMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Ball Mesh"));
+	ballMesh->SetupAttachment(CollisionComponent);
+
+	// Initialize ProjectileMovement
+	ProjectileMovement = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("ProjectileComp"));
+	ProjectileMovement->UpdatedComponent = CollisionComponent;
+	ProjectileMovement->InitialSpeed = 3000.f;
+	ProjectileMovement->MaxSpeed = 3000.f;
+	ProjectileMovement->bRotationFollowsVelocity = true;
+	ProjectileMovement->bShouldBounce = true;
 }
 
-// Called when the game starts or when spawned
 void Afirstperson415projectile::BeginPlay()
 {
 	Super::BeginPlay();
-	randColor = FLinearColor(UKismetMathLibrary::RandomFloatInRange_(0.f, 1.f), UKismetMathLibrary::RandomFloatInRange_(0.f, 1.f), UKismetMathLibrary::RandomFloatInRange_(0.f, 1.f), 1.f););
 
-	dmiMat = UMaterialInstanceDynamic::Create(ProjMat, this);
-	ballMesh->SetMaterial(0, dmiMat);
+	randColor = FLinearColor(
+		UKismetMathLibrary::RandomFloatInRange(0.f, 1.f),
+		UKismetMathLibrary::RandomFloatInRange(0.f, 1.f),
+		UKismetMathLibrary::RandomFloatInRange(0.f, 1.f),
+		1.f
+	);
 
-	dmiMat->SetVectorParameterValue("ProjColor", randColor);
-	
+	if (ProjMat)
+	{
+		dmiMat = UMaterialInstanceDynamic::Create(ProjMat, this);
+		ballMesh->SetMaterial(0, dmiMat);
+		dmiMat->SetVectorParameterValue("ProjColor", randColor);
+	}
+}
+
+void Afirstperson415projectile::EndPlay(EEndPlayReason::Type EndPlayReason)
+{
+	Super::EndPlay(EndPlayReason);
+	GetWorldTimerManager().ClearTimer(DestructionTimer);
 }
 
 void Afirstperson415projectile::OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
@@ -37,36 +61,59 @@ void Afirstperson415projectile::OnHit(UPrimitiveComponent* HitComp, AActor* Othe
 	if ((OtherActor != nullptr) && (OtherActor != this) && (OtherComp != nullptr) && OtherComp->IsSimulatingPhysics())
 	{
 		OtherComp->AddImpulseAtLocation(GetVelocity() * 100.0f, GetActorLocation());
-
 		Destroy();
+		return;
 	}
-	
-	if (OtherActor != nullptr)
+
+	if (OtherActor != nullptr && DecalMaterial != nullptr)
 	{
-		
-		float frameNum = UKismetMathLibrary::RandomFloatInRange_(0.f, 3.f);
-		
-		auto Decal = UGameplayStatics::SpawnDecalAtLocation(GetWorld(), DecalMaterial, FVector(UKismetMathLibrary::RandomFloatInRange_(20.f, 40.f)), Hit.Location, Hit.Normal.Rotation(), 0.f);
-		auto MatInstance = Decal->CreateDynamicMaterialInstance();
-		
-		MatInstance->SetVectorParameterValue("Color", randColor);
-		MatInstance->SetScalarParameterValue("Frame", frameNum);
+		float frameNum = UKismetMathLibrary::RandomFloatInRange(0.f, 3.f);
+
+		UDecalComponent* Decal = UGameplayStatics::SpawnDecalAtLocation(
+			GetWorld(),
+			DecalMaterial,
+			FVector(UKismetMathLibrary::RandomFloatInRange(20.f, 40.f)),
+			Hit.Location,
+			Hit.Normal.Rotation(),
+			0.f
+		);
+
+		if (Decal)
+		{
+			UMaterialInstanceDynamic* MatInstance = Decal->CreateDynamicMaterialInstance();
+			if (MatInstance)
+			{
+				MatInstance->SetVectorParameterValue("Color", randColor);
+				MatInstance->SetScalarParameterValue("Frame", frameNum);
+			}
+		}
 	}
 
-	if (colorP) {
-		UNiagraComponent* particleComp = UNiagraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), colorP, GetActorLocation(), GetActorRotation());
-		particleComp->SetNiagraVariableVec4(FName("Color"), randColor);
-		ballMesh->DestroyComponent();
-		CollisionComp->BodyInstance->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (colorP)
+	{
+		UNiagaraComponent* particleComp = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), colorP, GetActorLocation(), GetActorRotation());
+		if (particleComp)
+		{
+			particleComp->SetNiagaraVariableVec4(FString("Color"), randColor);
+		}
 
+		if (ballMesh)
+		{
+			ballMesh->DestroyComponent();
+		}
+
+		// Fixed variable name and changed -> to . for BodyInstance
+		CollisionComponent->BodyInstance.SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	}
-
 }
 
-// Called every frame
-void Afirstperson415projectile::Tick(float DeltaTime)
+// --- Stubbed template functions to prevent Linker Errors ---
+void Afirstperson415projectile::NotifyHit(UPrimitiveComponent* MyComp, AActor* Other, UPrimitiveComponent* OtherComp, bool bSelfMoved, FVector HitLocation, FVector HitNormal, FVector NormalImpulse, const FHitResult& Hit)
 {
-	Super::Tick(DeltaTime);
-
+	Super::NotifyHit(MyComp, Other, OtherComp, bSelfMoved, HitLocation, HitNormal, NormalImpulse, Hit);
 }
 
+void Afirstperson415projectile::ExplosionCheck(const FVector& ExplosionCenter) {}
+void Afirstperson415projectile::ProcessHit(AActor* HitActor, UPrimitiveComponent* HitComp, const FVector& HitLocation, const FVector& HitDirection) {}
+void Afirstperson415projectile::OnDeferredDestruction() { Destroy(); }
+void Afirstperson415projectile::SetNoiseTag(const FName& Tag) { NoiseTag = Tag; }

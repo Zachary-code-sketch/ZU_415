@@ -146,21 +146,7 @@ void AShooterProjectile::ExplosionCheck(const FVector& ExplosionCenter)
 	}
 }
 
-if (OtherActor != nullptr)
-{
-	float ranNumX = UKismetMathLibrary::RandomFloatInRange_(0.f, 1.f);
-	float ranNumY = UKismetMathLibrary::RandomFloatInRange_(0.f, 1.f);
-	float ranNumZ = UKismetMathLibrary::RandomFloatInRange_(0.f, 1.f);
-	float frameNum = UKismetMathLibrary::RandomFloatInRange_(0.f, 3.f);
 
-	FVector4 VMI_RandomColor = FVector4(ranNumX, ranNumY, ranNumZ, 1.f);
-
-	auto Decal = UGameplayStatics::SpawnDecalAtLocation(GetWorld(), DecalMaterial, FVector(UKismetMathLibrary::RandomFloatInRange_(20.f, 40.f)), Hit.Location, Hit.Normal.Rotation(), 0.f);
-	auto MatInstance = Decal->CreateDynamicMaterialInstance();
-
-	MatInstance->SetVectorParameterValue("Color", randColor);
-	MatInstance->SetScalarParameterValue("Frame", frameNum);
-}
 
 
 

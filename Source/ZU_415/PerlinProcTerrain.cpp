@@ -2,7 +2,7 @@
 
 
 #include "PerlinProcTerrain.h"
-#include "ProceduralMeshComponent"
+#include "ProceduralMeshComponent.h"
 #include "KismetProceduralMeshLibrary.h"
 
 // Sets default values
@@ -23,7 +23,7 @@ void APerlinProcTerrain::BeginPlay()
 
 	CreateVertices();
 	CreateTriangles();
-	ProcMesh->CreateMeshSection(sectionID, Vertices, Triangles, Normals, UV0, UpVertexColors, TArray<FProcMeshTangent>(), true);
+	ProcMesh->CreateMeshSection(sectionID, Vertices, Triangles, Normals, UVs, UpVertexColors, TArray<FProcMeshTangent>(), true);
 	ProcMesh->SetMaterial(0, Mat);
 	
 }
@@ -44,7 +44,7 @@ void APerlinProcTerrain::AlterMesh(FVector impactPoint)
 		if (FVector(Vertices[i] - tempVector).Size() < radius)
 		{
 			Vertices[i] = Vertices[i] - Depth;
-			ProcMesh->UpdateMeshSection(sectionID,  Normals, UV0, UpVertexColors, TArray<FProcMeshTangent>());
+			ProcMesh->UpdateMeshSection(sectionID, Vertices, Normals, UVs, UpVertexColors, TArray<FProcMeshTangent>());
 		}
 	}
 
