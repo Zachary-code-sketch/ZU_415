@@ -2,16 +2,34 @@
 #include "Kismet/KismetMathLibrary.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraComponent.h"
+#include "Components/BoxComponent.h"
 #include "ZU_415Character.h"
 
 ACubeDMIMod::ACubeDMIMod()
 {
 	PrimaryActorTick.bCanEverTick = true;
+
+	cubeMesh = CreateDefaultSubobject<UStaticMeshComponent>("Cube Mesh");
+	boxComp = CreateDefaultSubobject<UBoxComponent>("Box Component");
+
+	RootComponent = boxComp;
+	cubeMesh->SetupAttachment(boxComp);
 }
 
 void ACubeDMIMod::BeginPlay()
 {
 	Super::BeginPlay();
+
+	boxComp->OnComponentBeginOverlap.AddDynamic(this, &ACubeDMIMod::OnOverlapBegin);
+
+	if (baseMat)
+	{
+		dmiMat = UMaterialInstanceDynamic::Create(baseMat, this);
+		if (cubeMesh)
+		{
+			cubeMesh->SetMaterial(0, dmiMat);
+		}
+	}
 }
 
 void ACubeDMIMod::Tick(float DeltaTime)

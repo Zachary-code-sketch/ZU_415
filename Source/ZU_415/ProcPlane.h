@@ -37,6 +37,9 @@ public:
 		TArray<int> Triangles;
 
 	UPROPERTY(EditAnywhere)
+		TArray<FVector2D> UVs;
+
+	UPROPERTY(EditAnywhere)
 		UMaterialInterface* PlaneMat;
 
 

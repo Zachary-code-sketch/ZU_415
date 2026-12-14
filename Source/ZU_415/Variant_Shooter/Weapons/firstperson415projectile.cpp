@@ -6,6 +6,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "NiagaraComponent.h"
 #include "NiagaraFunctionLibrary.h"
+#include "PerlinProcTerrain.h"
 
 Afirstperson415projectile::Afirstperson415projectile()
 {
@@ -86,7 +87,13 @@ void Afirstperson415projectile::OnHit(UPrimitiveComponent* HitComp, AActor* Othe
 				MatInstance->SetVectorParameterValue("Color", randColor);
 				MatInstance->SetScalarParameterValue("Frame", frameNum);
 			}
+		} APerlinProcTerrain* procTerrain = Cast<APerlinProcTerrain>(OtherActor);
+
+		if (procTerrain)
+		{
+			procTerrain->AlterMesh(Hit.Location);
 		}
+
 	}
 
 	if (colorP)

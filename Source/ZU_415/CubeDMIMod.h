@@ -8,6 +8,8 @@
 
 class UNiagaraSystem;
 
+class UBoxComponent;
+
 UCLASS()
 class ZU_415_API ACubeDMIMod : public AActor
 {
@@ -19,6 +21,14 @@ class ZU_415_API ACubeDMIMod : public AActor
 	UPROPERTY()
 	UMaterialInstanceDynamic* dmiMat;
 
+	UPROPERTY(EditAnywhere)
+	UStaticMeshComponent* cubeMesh;
+
+	UPROPERTY(EditAnywhere)
+	UBoxComponent* boxComp;
+
+	UPROPERTY(EditAnywhere)
+	UMaterialInterface* baseMat;
 public:
 	ACubeDMIMod();
 
